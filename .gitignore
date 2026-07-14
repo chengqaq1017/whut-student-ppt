@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.pptx
+*.pdf
+*.png
+*.jpg
+*.jpeg
+tmp/
+preview/
+qa/
