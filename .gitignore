@@ -8,3 +8,6 @@ __pycache__/
 tmp/
 preview/
 qa/
+
+!assets/
+!assets/whut-lockup.png
