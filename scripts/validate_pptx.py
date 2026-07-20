@@ -7,12 +7,15 @@ import argparse
 import hashlib
 import posixpath
 import re
+import struct
 import sys
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+P_NS = "http://schemas.openxmlformats.org/presentationml/2006/main"
+OFFICE_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 REL_NS = {"r": "http://schemas.openxmlformats.org/package/2006/relationships"}
 SUMMARY_WORDS = ("背景", "目标", "核心", "总览", "目录", "概述")
 CLOSING_WORDS = ("总结", "结论", "展望", "行动", "致谢", "答疑")
@@ -30,6 +33,88 @@ def extract_text(data: bytes) -> str:
 
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def png_dimensions(data: bytes) -> tuple[int, int]:
+    """Read PNG dimensions without requiring an imaging dependency."""
+    if (
+        len(data) < 24
+        or data[:8] != b"\x89PNG\r\n\x1a\n"
+        or data[12:16] != b"IHDR"
+    ):
+        raise ValueError("brand image must be a valid PNG")
+    return struct.unpack(">II", data[16:24])
+
+
+def resolve_target(slide: str, target: str) -> str:
+    """Resolve a slide relationship target to a path inside the PPTX package."""
+    if target.startswith("/"):
+        return posixpath.normpath(target).lstrip("/")
+    return posixpath.normpath(posixpath.join(posixpath.dirname(slide), target))
+
+
+def is_true(value: str | None) -> bool:
+    return (value or "").lower() in {"1", "true", "yes", "on"}
+
+
+def brand_pictures(
+    slide_data: bytes,
+    relationships: dict[str, str],
+    media_hashes: dict[str, str],
+    brand_hash: str,
+    brand_ratio: float,
+) -> list[tuple[tuple[int, int, int, int] | None, list[str]]]:
+    """Return transform signatures and geometry issues for visible brand pictures."""
+    root = ET.fromstring(slide_data)
+    matches: list[tuple[tuple[int, int, int, int] | None, list[str]]] = []
+
+    for picture in root.findall(f".//{{{P_NS}}}pic"):
+        blip = picture.find(".//a:blip", NS)
+        if blip is None:
+            continue
+        rel_id = blip.attrib.get(f"{{{OFFICE_REL_NS}}}embed")
+        media_name = relationships.get(rel_id or "")
+        if not media_name or media_hashes.get(media_name) != brand_hash:
+            continue
+
+        issues: list[str] = []
+        src_rect = picture.find(".//a:srcRect", NS)
+        if src_rect is not None and any(
+            int(src_rect.attrib.get(side, "0")) != 0 for side in ("l", "t", "r", "b")
+        ):
+            issues.append("brand image is cropped")
+
+        transform = picture.find(f"./{{{P_NS}}}spPr/a:xfrm", NS)
+        signature: tuple[int, int, int, int] | None = None
+        if transform is None:
+            issues.append("brand image has no explicit position/size transform")
+        else:
+            if int(transform.attrib.get("rot", "0")) != 0:
+                issues.append("brand image is rotated")
+            if is_true(transform.attrib.get("flipH")) or is_true(
+                transform.attrib.get("flipV")
+            ):
+                issues.append("brand image is flipped")
+            offset = transform.find("a:off", NS)
+            extent = transform.find("a:ext", NS)
+            if offset is None or extent is None:
+                issues.append("brand image position/size is incomplete")
+            else:
+                signature = (
+                    int(offset.attrib["x"]),
+                    int(offset.attrib["y"]),
+                    int(extent.attrib["cx"]),
+                    int(extent.attrib["cy"]),
+                )
+                display_ratio = signature[2] / signature[3]
+                if abs(display_ratio - brand_ratio) / brand_ratio > 0.005:
+                    issues.append(
+                        "brand image aspect ratio differs from the source image"
+                    )
+
+        matches.append((signature, issues))
+
+    return matches
 
 
 def main() -> int:
@@ -50,7 +135,14 @@ def main() -> int:
         print(f"FAIL: brand image not found: {args.brand_image}")
         return 2
 
-    brand_hash = digest(args.brand_image.read_bytes())
+    brand_data = args.brand_image.read_bytes()
+    brand_hash = digest(brand_data)
+    try:
+        brand_width, brand_height = png_dimensions(brand_data)
+    except ValueError as exc:
+        print(f"FAIL: {exc}: {args.brand_image}")
+        return 2
+    brand_ratio = brand_width / brand_height
 
     try:
         with zipfile.ZipFile(args.pptx) as deck:
@@ -70,36 +162,62 @@ def main() -> int:
                 if name.startswith("ppt/media/")
             }
             failures: list[str] = []
+            expected_transform: tuple[int, int, int, int] | None = None
+            expected_transform_slide: int | None = None
             for index, slide in enumerate(slides, start=1):
                 rels = slide.replace("slides/", "slides/_rels/") + ".rels"
                 if rels not in names:
-                    failures.append(f"slide {index}: missing relationships; brand not embedded")
+                    failures.append(f"slide {index}: missing relationships; brand not used")
                     continue
                 rel_root = ET.fromstring(deck.read(rels))
-                targets = [
-                    rel.attrib.get("Target", "")
+                relationships = {
+                    rel.attrib.get("Id", ""): resolve_target(
+                        slide, rel.attrib.get("Target", "")
+                    )
                     for rel in rel_root.findall("r:Relationship", REL_NS)
                     if rel.attrib.get("Type", "").endswith("/image")
-                ]
-                linked_media = {
-                    posixpath.normpath(
-                        target
-                        if target.startswith("/")
-                        else posixpath.join(posixpath.dirname(slide), target)
-                    ).lstrip("/")
-                    for target in targets
                 }
-                if not any(media_hashes.get(name) == brand_hash for name in linked_media):
+                pictures = brand_pictures(
+                    deck.read(slide),
+                    relationships,
+                    media_hashes,
+                    brand_hash,
+                    brand_ratio,
+                )
+                if not pictures:
                     failures.append(
-                        f"slide {index}: missing exact assets/whut-lockup.png brand image"
+                        f"slide {index}: exact assets/whut-lockup.png is not used "
+                        "by a picture"
                     )
+                    continue
+                if len(pictures) > 1:
+                    failures.append(f"slide {index}: brand image is used more than once")
 
-            if not any(word in texts[min(1, len(texts) - 1)] for word in SUMMARY_WORDS):
+                transform, issues = pictures[0]
+                failures.extend(f"slide {index}: {issue}" for issue in issues)
+                if transform is not None:
+                    if expected_transform is None:
+                        expected_transform = transform
+                        expected_transform_slide = index
+                    elif transform != expected_transform:
+                        failures.append(
+                            f"slide {index}: brand position/size differs from slide "
+                            f"{expected_transform_slide}"
+                        )
+
+            opening_text = "".join(texts[: min(3, len(texts))])
+            if not any(word in opening_text for word in SUMMARY_WORDS):
                 failures.append("opening section lacks an obvious overview/background/goal signal")
             if not any(word in "".join(texts[-2:]) for word in CLOSING_WORDS):
                 failures.append("closing section lacks an obvious summary/action/thanks signal")
 
-    except (zipfile.BadZipFile, ET.ParseError, KeyError) as exc:
+    except (
+        zipfile.BadZipFile,
+        ET.ParseError,
+        KeyError,
+        ValueError,
+        ZeroDivisionError,
+    ) as exc:
         print(f"FAIL: invalid or unreadable PPTX: {exc}")
         return 2
 
@@ -109,8 +227,14 @@ def main() -> int:
             print(f"- {failure}")
         return 1
 
-    print(f"PASS: all {len(slides)} slides contain the exact WHUT logo-and-name image")
-    print("NOTE: visually confirm that the lockup is clear, proportional, and on a dark field")
+    print(
+        f"PASS: all {len(slides)} slides use the exact WHUT logo-and-name image "
+        "with consistent position and size"
+    )
+    print(
+        "NOTE: visually confirm that the lockup is clear, unobscured, "
+        "and on a dark field"
+    )
     return 0
 
 

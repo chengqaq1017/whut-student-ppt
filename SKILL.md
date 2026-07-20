@@ -7,11 +7,13 @@ description: Create polished, source-aware Chinese PowerPoint presentations for 
 
 生成可直接演讲、风格统一并经过视觉检查的 `.pptx`，而不是只给提纲。
 
+将本文件所在目录记为 `<skill-root>`。所有 `assets/`、`references/` 和 `scripts/` 路径均从 `<skill-root>` 解析，不要假设当前工作目录就是 skill 目录。
+
 ## 开始前
 
-1. 读取 `references/design-system.md` 和 `references/content-playbook.md`，遵守其中的品牌、内容和视觉规范。
+1. 读取 `<skill-root>/references/design-system.md` 和 `<skill-root>/references/content-playbook.md`，遵守其中的品牌、内容和视觉规范。
 2. 获取主题、场景、听众、时长和已有材料。仅缺少非关键参数时，做合理假设并继续。不要询问、显示或预留学生姓名。
-3. 固定使用 `assets/whut-lockup.png` 作为完整的“校徽 + 武汉理工大学校名”横版标识。保持透明背景和原始比例，不拆分、不重绘、不改色，也不要再单独添加校名文字。
+3. 固定使用 `<skill-root>/assets/whut-lockup.png` 作为完整的“校徽 + 武汉理工大学校名”横版标识。保持透明背景和原始比例，不拆分、不重绘、不改色，也不要再单独添加校名文字。
 4. 使用可用的 PowerPoint/演示文稿工具创建文件。若环境提供专门的 presentations skill，先读取并遵循其创建、渲染和验证流程。
 
 ## 组织内容
@@ -47,9 +49,9 @@ description: Create polished, source-aware Chinese PowerPoint presentations for 
 3. 将整份幻灯片渲染为图片或 PDF，逐页检查溢出、遮挡、裁切、低对比度、错别字、对齐和视觉节奏。发现问题后修复并重新渲染。
 4. 运行：
 
-   `python scripts/validate_pptx.py <deck.pptx>`
+   `python <skill-root>/scripts/validate_pptx.py <deck.pptx>`
 
-   该脚本检查每页是否嵌入指定的横版品牌图片，并检查开头与结尾是否存在总述/收束信号。仍需通过渲染结果确认标识清晰且未变形。
+   该脚本检查每页是否实际使用指定的横版品牌图片、是否未裁切或翻转，以及跨页位置和尺寸是否一致；同时检查开头与结尾是否存在总述/收束信号。仍需通过渲染结果确认标识清晰、底色正确且未被遮挡。
 5. 交付最终 `.pptx`，并简要说明页数、结构、校徽使用状态和验证结果。
 
 ## 硬性验收
