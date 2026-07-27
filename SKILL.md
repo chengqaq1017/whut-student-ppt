@@ -1,19 +1,19 @@
 ---
-name: whut-student-ppt
-description: Create polished, source-aware Chinese PowerPoint presentations for Wuhan University of Technology students with the bundled WHUT logo-and-name lockup on every slide, a blue-and-white visual system, varied evidence-led layouts, and a clear 总—分—总 narrative. Use for course reports, defenses, competitions, project presentations, student work summaries, research sharing, and other 武汉理工大学学生 PPT/PPTX requests.
+name: student-ppt
+description: Create polished, source-aware Chinese PowerPoint presentations for student course reports, defenses, competitions, project presentations, work summaries, and research sharing. Use when Codex needs to turn source material or a topic into a presentation-ready PPTX with a clear 总—分—总 narrative, varied evidence-led layouts, editable content, and render-based visual QA.
 ---
 
-# 武汉理工大学学生 PPT
+# 学生演示文稿
 
-生成可直接演讲、风格统一并经过视觉检查的 `.pptx`，而不是只给提纲。
+生成可直接演讲、结构清晰并经过视觉检查的 `.pptx`，而不是只给提纲。
 
-将本文件所在目录记为 `<skill-root>`。所有 `assets/`、`references/` 和 `scripts/` 路径均从 `<skill-root>` 解析，不要假设当前工作目录就是 skill 目录。
+将本文件所在目录记为 `<skill-root>`。所有 `references/` 和 `scripts/` 路径均从 `<skill-root>` 解析，不要假设当前工作目录就是 skill 目录。
 
 ## 开始前
 
-1. 读取 `<skill-root>/references/design-system.md` 和 `<skill-root>/references/content-playbook.md`，遵守其中的品牌、内容和视觉规范。
-2. 获取主题、场景、听众、时长和已有材料。仅缺少非关键参数时，做合理假设并继续。不要询问、显示或预留学生姓名。
-3. 固定使用 `<skill-root>/assets/whut-lockup.png` 作为完整的“校徽 + 武汉理工大学校名”横版标识。保持透明背景和原始比例，不拆分、不重绘、不改色，也不要再单独添加校名文字。
+1. 读取 `<skill-root>/references/design-system.md` 和 `<skill-root>/references/content-playbook.md`。
+2. 获取主题、场景、听众、时长、语言和已有材料。仅缺少非关键参数时，做合理假设并继续。
+3. 若用户提供模板、徽标或品牌规范，优先遵循；未提供时使用克制、中性的视觉系统，不擅自添加学校、组织或个人身份信息。
 4. 使用可用的 PowerPoint/演示文稿工具创建文件。若环境提供专门的 presentations skill，先读取并遵循其创建、渲染和验证流程。
 
 ## 组织内容
@@ -26,40 +26,37 @@ description: Create polished, source-aware Chinese PowerPoint presentations for 
 
 为每页先写一句“本页结论”，再选择能证明该结论的内容。标题表达观点，避免只写“背景介绍”“数据分析”等空泛栏目名。控制一页一个主要信息，删除与主线无关的材料。
 
-根据场景控制篇幅：5 分钟约 5–7 页，10 分钟约 8–12 页，15 分钟约 12–16 页。用户未给时长时，默认生成 8–12 页。议程只是导航，不能代替叙事推进。
+根据场景控制篇幅：5 分钟约 5–7 页，10 分钟约 8–12 页，15 分钟约 12–16 页。用户未给时长时，默认生成 8–12 页。议程只用于导航，不能代替叙事推进。
 
 建议页序：封面 → 背景与目标 → 总览/目录 → 2–4 个主体章节 → 综合总结 → 行动/展望 → 致谢或答疑。短汇报可合并背景、目录和收束页，但不得破坏总—分—总结构。
 
 ## 设计幻灯片
 
-- 全文使用中文；专有名词可保留英文并在首次出现时解释。
-- 以白色为主背景、武汉理工蓝为主色，深蓝用于标题，浅蓝用于分区和强调。
-- 每页都放置同一版本、同一位置、同一尺寸的 `assets/whut-lockup.png`，包括封面、章节页、总结页和致谢页。
-- 横版标识优先放在深蓝页眉或页脚带上，确保白色校名清晰可见；不得遮挡、裁切或拉伸。不要加入学生姓名。
+- 默认使用中文；专有名词可保留英文并在首次出现时解释。用户指定其他语言时遵从用户要求。
 - 使用网格、留白和清晰字号层级。正文优先图示、流程、对比、数据图表和短句，避免大段文字。
+- 选择高对比、克制的配色；若无品牌规范，使用中性色加一种主色和至多一种强调色。
 - 同一章节保持稳定布局，但连续页面避免机械复制同一模板。装饰应服务信息层级，不使用无关渐变、厚重阴影或花哨纹理。
 - 所有图表直接写出结论，并标注单位、时间范围和来源；不得伪造数据。
-- 一份 8–12 页演示至少使用 3 类内容表达，例如：机制图、流程、对比、数据图表、时间线、案例拆解或关键结论页。不要把每页都做成卡片阵列。
+- 一份 8–12 页演示至少使用 3 类内容表达，例如机制图、流程、对比、数据图表、时间线、案例拆解或关键结论页。不要把每页都做成卡片阵列。
 - 优先使用可编辑图表和简单原生图形；外部图片必须清晰、可追溯且与本页结论直接相关。
 
 ## 生成与验证
 
 1. 先完成逐页故事板，检查开篇提出的问题是否在结尾得到回答。
-2. 生成 `.pptx`，确保文本、图形和图表均可编辑；图片保持比例，不拉伸。
+2. 生成 `.pptx`，确保文本、图形和图表尽量可编辑；图片保持比例，不拉伸。
 3. 将整份幻灯片渲染为图片或 PDF，逐页检查溢出、遮挡、裁切、低对比度、错别字、对齐和视觉节奏。发现问题后修复并重新渲染。
 4. 运行：
 
    `python <skill-root>/scripts/validate_pptx.py <deck.pptx>`
 
-   该脚本检查每页是否实际使用指定的横版品牌图片、是否未裁切或翻转，以及跨页位置和尺寸是否一致；同时检查开头与结尾是否存在总述/收束信号。仍需通过渲染结果确认标识清晰、底色正确且未被遮挡。
-5. 交付最终 `.pptx`，并简要说明页数、结构、校徽使用状态和验证结果。
+   该脚本检查文件结构、页面尺寸以及开头与结尾是否存在总述/收束信号。若用户提供需要逐页使用的品牌图片，可增加 `--brand-image <image.png>` 检查其使用、比例和跨页位置一致性。
+5. 交付最终 `.pptx`，并简要说明页数、结构、素材来源和验证结果。
 
 ## 硬性验收
 
-- 每页均有完整横版武汉理工大学品牌标识，位置一致且清晰可见；不含学生姓名。
-- 整体为克制的蓝白系统，文字对比度充足。
-- 内容为中文，标题和正文有明确层级。
+- 内容语言符合用户要求，标题和正文有明确层级。
 - 全篇呈现“总—分—总”，结尾明确回扣开头。
 - 无文本溢出、元素重叠、图片变形、孤行或不可辨认的小字。
 - 文件可正常打开，关键内容可编辑，最终版本已逐页渲染复核。
 - 重要事实、数据、图片和外部观点均可追溯；概念示意与真实数据明确区分。
+- 未经用户提供或要求，不添加学校、组织、徽标、姓名或其他身份标识。
